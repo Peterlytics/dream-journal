@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#faf7f2" />
+  <title>Ether Journal</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Loading screen with flowing letters -->
+  <div id="loader" class="loader" aria-hidden="false">
+    <canvas id="loaderCanvas" class="loader-canvas"></canvas>
+    <div class="loader-content">
+      <p class="loader-word decorative-title">ether</p>
+      <p class="loader-sub">gathering your thoughts…</p>
+    </div>
+  </div>
+
+  <!-- Ambient letter canvas (persistent background) -->
+  <canvas id="ambientCanvas" class="ambient-canvas" aria-hidden="true"></canvas>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div id="app" class="app hidden">
+    <!-- HOME -->
+    <section id="viewHome" class="view active" data-view="home">
+      <header class="home-header">
+        <div class="header-top">
+          <h1 class="decorative-title app-title">Ether</h1>
+          <p class="tagline">your inner world, softly kept</p>
+        </div>
+        <div class="streak-card" id="streakCard">
+          <span class="streak-flame" aria-hidden="true">◈</span>
+          <div class="streak-info">
+            <span class="streak-count" id="streakCount">0</span>
+            <span class="streak-label">day streak</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="calendar-wrap">
+        <div class="calendar-nav">
+          <button type="button" class="icon-btn" id="prevMonth" aria-label="Previous month">‹</button>
+          <h2 class="calendar-month" id="calendarMonth"></h2>
+          <button type="button" class="icon-btn" id="nextMonth" aria-label="Next month">›</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid" role="grid" aria-label="Journal calendar"></div>
+      </div>
+
+      <div class="journal-cards">
+        <button type="button" class="journal-card feelings-card" data-nav="feelings-new">
+          <span class="card-icon" aria-hidden="true">☁</span>
+          <span class="card-title">Feelings</span>
+          <span class="card-desc">mood, tags & heart</span>
+        </button>
+        <button type="button" class="journal-card travel-card" data-nav="travel-new">
+          <span class="card-icon" aria-hidden="true">✧</span>
+          <span class="card-title">Travel</span>
+          <span class="card-desc">places & journeys</span>
+        </button>
+      </div>
+
+      <div class="recent-section">
+        <h3 class="section-label">Recent whispers</h3>
+        <div id="recentList" class="entry-list"></div>
+        <p id="emptyRecent" class="empty-hint">No entries yet — begin with a feeling or a place.</p>
+      </div>
+    </section>
+
+    <!-- DAY DETAIL -->
+    <section id="viewDay" class="view" data-view="day">
+      <header class="view-header">
+        <button type="button" class="back-btn" data-nav="home" aria-label="Back">←</button>
+        <div>
+          <h2 class="view-title decorative-title" id="dayTitle"></h2>
+          <p class="view-sub" id="daySub"></p>
+        </div>
+      </header>
+      <div class="day-actions">
+        <button type="button" class="chip-btn feelings-chip" data-nav="feelings-new">+ Feeling</button>
+        <button type="button" class="chip-btn travel-chip" data-nav="travel-new">+ Travel</button>
+      </div>
+      <div id="dayEntryList" class="entry-list"></div>
+      <p id="emptyDay" class="empty-hint hidden">Nothing written this day.</p>
+    </section>
+
+    <!-- FEELINGS COMPOSE -->
+    <section id="viewFeelings" class="view" data-view="feelings">
+      <header class="view-header">
+        <button type="button" class="back-btn" data-nav="back" aria-label="Back">←</button>
+        <h2 class="view-title decorative-title">Feelings</h2>
+      </header>
+
+      <form id="feelingsForm" class="compose-form">
+        <input type="hidden" id="feelingsId" />
+        <input type="hidden" id="feelingsDate" />
+
+        <div class="field-group">
+          <label class="field-label">How do you feel?</label>
+          <div class="emoji-picker" id="emojiPicker"></div>
+          <input type="hidden" id="feelingsEmoji" value="🌙" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="moodSlider">Mood depth</label>
+          <div class="slider-wrap">
+            <span class="slider-edge">low</span>
+            <input type="range" id="moodSlider" min="1" max="10" value="5" class="mood-slider" />
+            <span class="slider-edge">high</span>
+          </div>
+          <div class="mood-value"><span id="moodValue">5</span> / 10</div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Tags</label>
+          <div class="tag-cloud" id="tagCloud"></div>
+          <div class="tag-input-row">
+            <input type="text" id="customTag" class="text-input" placeholder="Add your own…" maxlength="24" />
+            <button type="button" class="chip-btn" id="addTagBtn">Add</button>
+          </div>
+          <div class="selected-tags" id="selectedTags"></div>
+        </div>
+
+        <div class="field-group compose-area">
+          <label class="field-label decorative-label" for="feelingsText">Write freely</label>
+          <div class="interactive-text-wrap" id="feelingsTextWrap">
+            <canvas class="text-float-canvas" id="feelingsFloatCanvas" aria-hidden="true"></canvas>
+            <textarea id="feelingsText" class="compose-textarea" rows="8" placeholder="Let it drift out…"></textarea>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Photos</label>
+          <div class="photo-grid" id="feelingsPhotos"></div>
+          <label class="photo-add-btn">
+            <input type="file" accept="image/*" multiple hidden id="feelingsPhotoInput" />
+            <span>+ Add photo</span>
+          </label>
+        </div>
+
+        <button type="submit" class="primary-btn">Save feeling</button>
+        <button type="button" class="danger-btn hidden" id="deleteFeelings">Delete entry</button>
+      </form>
+    </section>
+
+    <!-- TRAVEL COMPOSE -->
+    <section id="viewTravel" class="view" data-view="travel">
+      <header class="view-header">
+        <button type="button" class="back-btn" data-nav="back" aria-label="Back">←</button>
+        <h2 class="view-title decorative-title">Travel</h2>
+      </header>
+
+      <form id="travelForm" class="compose-form">
+        <input type="hidden" id="travelId" />
+        <input type="hidden" id="travelDate" />
+
+        <div class="field-group">
+          <label class="field-label" for="tripName">Trip name</label>
+          <input type="text" id="tripName" class="text-input" placeholder="Summer in Lisbon" required />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="location">Location</label>
+          <input type="text" id="location" class="text-input" placeholder="City, country" />
+        </div>
+
+        <div class="field-group date-row">
+          <div>
+            <label class="field-label" for="startDate">From</label>
+            <input type="date" id="startDate" class="text-input" />
+          </div>
+          <div>
+            <label class="field-label" for="endDate">To</label>
+            <input type="date" id="endDate" class="text-input" />
+          </div>
+        </div>
+
+        <div class="field-group compose-area">
+          <label class="field-label decorative-label" for="travelText">The journey</label>
+          <div class="interactive-text-wrap" id="travelTextWrap">
+            <canvas class="text-float-canvas" id="travelFloatCanvas" aria-hidden="true"></canvas>
+            <textarea id="travelText" class="compose-textarea" rows="8" placeholder="What did you discover…"></textarea>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Photos</label>
+          <div class="photo-grid" id="travelPhotos"></div>
+          <label class="photo-add-btn">
+            <input type="file" accept="image/*" multiple hidden id="travelPhotoInput" />
+            <span>+ Add photo</span>
+          </label>
+        </div>
+
+        <button type="submit" class="primary-btn">Save journey</button>
+        <button type="button" class="danger-btn hidden" id="deleteTravel">Delete entry</button>
+      </form>
+    </section>
+
+    <!-- ENTRY READ -->
+    <section id="viewRead" class="view" data-view="read">
+      <header class="view-header">
+        <button type="button" class="back-btn" data-nav="back" aria-label="Back">←</button>
+        <h2 class="view-title decorative-title" id="readTitle"></h2>
+      </header>
+      <article id="readContent" class="read-article"></article>
+      <button type="button" class="secondary-btn" id="editEntry">Edit</button>
+    </section>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
